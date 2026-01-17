@@ -1,0 +1,172 @@
+[
+  {
+    "description": "Identificador \u00fanico do chamado no banco de dados.",
+    "name": "id_chamado",
+    "type": "STRING"
+  },
+  {
+    "description": "Identificador da origem da ocorr\u00eancia.",
+    "name": "id_origem_ocorrencia",
+    "type": "STRING"
+  },
+  {
+    "description": "Data de abertura do chamado. Ocorre quando o operador registra o chamado.",
+    "name": "data_inicio",
+    "type": "DATETIME"
+  },
+  {
+    "description": "Data de fechamento do chamado. O chamado \u00e9 fechado quando o pedido \u00e9 atendido ou quando se percebe que o pedido n\u00e3o pode ser atendido.",
+    "name": "data_fim",
+    "type": "DATETIME"
+  },
+  {
+    "description": "Identificador \u00fanico, no banco de dados, do bairro onde ocorreu o fato que gerou o chamado.",
+    "name": "id_bairro",
+    "type": "STRING"
+  },
+  {
+    "description": "Identificador \u00fanico, no banco de dados, da territorialidade onde ocorreu o fato que gerou o chamado. Territorialidade \u00e9 uma regi\u00e3o da cidade do Rio de Janeiro que tem com respons\u00e1vel um \u00f3rg\u00e3o especifico. Exemplo: CDURP, que \u00e9 respons\u00e1vel pela regi\u00e3o do porto do Rio de Janeiro.",
+    "name": "id_territorialidade",
+    "type": "STRING"
+  },
+  {
+    "description": "Identificador \u00fanico, no banco de dados, do logradouro onde ocorreu o fato que gerou o chamado.",
+    "name": "id_logradouro",
+    "type": "STRING"
+  },
+  {
+    "description": "N\u00famero da porta onde ocorreu o fato que gerou o chamado.",
+    "name": "numero_logradouro",
+    "type": "INTEGER"
+  },
+  {
+    "description": "Identificador \u00fanico, no banco de dados, do \u00f3rg\u00e3o que executa o chamado. Por exemplo: identificador da COMLURB quando o chamado \u00e9 relativo a limpeza urbana.",
+    "name": "id_unidade_organizacional",
+    "type": "STRING"
+  },
+  {
+    "description": "Nome do \u00f3rg\u00e3o que executa a demanda. Por exemplo: COMLURB quando a demanda \u00e9 relativa a limpeza urbana.",
+    "name": "nome_unidade_organizacional",
+    "type": "STRING"
+  },
+  {
+    "description": "ID da unidade organizacional m\u00e3e do org\u00e3o que executa a demanda. Por exemplo: \"CVA - Coordena\u00e7\u00e3o de Vigil\u00e2ncia de Alimentos\" \u00e9 quem executa a demanda e obede a unidade organizacional m\u00e3e \"IVISA-RIO - Instituto Municipal de Vigil\u00e2ncia Sanit\u00e1ria, de Zoonoses e de Inspe\u00e7\u00e3o Agropecu\u00e1ria\". A coluna se refere ao ID  deste \u00faltimo.",
+    "name": "id_unidade_organizacional_mae",
+    "type": "STRING"
+  },
+  {
+    "description": "Booleano indicando se o chamado do cidad\u00e3o foi feita Ouvidoria ou n\u00e3o. 1 caso sim, 0 caso n\u00e3o,",
+    "name": "unidade_organizacional_ouvidoria",
+    "type": "STRING"
+  },
+  {
+    "description": "Categoria do chamado. Exemplo: Servi\u00e7o, informa\u00e7\u00e3o, sugest\u00e3o, elogio, reclama\u00e7\u00e3o, cr\u00edtica.",
+    "name": "categoria",
+    "type": "STRING"
+  },
+  {
+    "description": "Identificador \u00fanico, no banco de dados, do tipo do chamado. Ex: Ilumina\u00e7\u00e3o p\u00fablica.",
+    "name": "id_tipo",
+    "type": "STRING"
+  },
+  {
+    "description": "Nome do tipo do chamado. Ex: Ilumina\u00e7\u00e3o p\u00fablica.",
+    "name": "tipo",
+    "type": "STRING"
+  },
+  {
+    "description": "Identificador \u00fanico, no banco de dados, do subtipo do chamado. Ex: Reparo de l\u00e2mpada apagada.",
+    "name": "id_subtipo",
+    "type": "STRING"
+  },
+  {
+    "description": "Nome do subtipo do chamado.  Ex: Reparo de l\u00e2mpada apagada.",
+    "name": "subtipo",
+    "type": "STRING"
+  },
+  {
+    "description": "Status do chamado. Ex. Fechado com solu\u00e7\u00e3o, aberto em andamento, pendente etc.",
+    "name": "status",
+    "type": "STRING"
+  },
+  {
+    "description": "Longitude do lugar do evento que motivou o chamado.",
+    "name": "longitude",
+    "type": "FLOAT"
+  },
+  {
+    "description": "Latitude do lugar do evento que motivou o chamado.",
+    "name": "latitude",
+    "type": "FLOAT"
+  },
+  {
+    "description": "Data prevista para o atendimento do chamado. Caso prazo_tipo seja D fica em branco at\u00e9 o diagn\u00f3stico ser feito.",
+    "name": "data_alvo_finalizacao",
+    "type": "DATETIME"
+  },
+  {
+    "description": "Data prevista para fazer o diagn\u00f3stico do servi\u00e7o.  Caso prazo_tipo seja F esta data fica em branco.",
+    "name": "data_alvo_diagnostico",
+    "type": "DATETIME"
+  },
+  {
+    "description": "Data em que foi feito o diagn\u00f3stico do servi\u00e7o.  Caso prazo_tipo seja F esta data fica em branco.",
+    "name": "data_real_diagnostico",
+    "type": "DATETIME"
+  },
+  {
+    "description": "Prazo para o servi\u00e7o ser feito. Em dias ou horas ap\u00f3s a abertura do chamado. Caso haja diagn\u00f3stico o prazo conta ap\u00f3s se fazer o diagn\u00f3stico.",
+    "name": "tempo_prazo",
+    "type": "INTEGER"
+  },
+  {
+    "description": "Unidade de tempo utilizada no prazo. Dias ou horas. D ou H.",
+    "name": "prazo_unidade",
+    "type": "STRING"
+  },
+  {
+    "description": "Diagn\u00f3stico ou finaliza\u00e7\u00e3o. D ou F. Indica se a chamada precisa de diagn\u00f3stico ou n\u00e3o. Alguns servi\u00e7os precisam de avalia\u00e7\u00e3o para serem feitos, neste caso \u00e9 feito o diagn\u00f3stico. Por exemplo, pode de \u00e1rvore. H\u00e1 a necessidade de um engenheiro ambiental verificar a necessidade da poda ou n\u00e3o.",
+    "name": "prazo_tipo",
+    "type": "STRING"
+  },
+  {
+    "description": "Indica se a data alvo de finaliza\u00e7\u00e3o do chamado ainda est\u00e1 dentro do prazo estipulado.",
+    "name": "dentro_prazo",
+    "type": "STRING"
+  },
+  {
+    "description": "Identifica se o chamado foi encerrado",
+    "name": "situacao",
+    "type": "STRING"
+  },
+  {
+    "description": "Indica o status atual do chamado entre as categorias Atendido, Atendido parcialmente, N\u00e3o atendido, N\u00e3o constatado e Andamento",
+    "name": "tipo_situacao",
+    "type": "STRING"
+  },
+  {
+    "description": "Justificativa que os \u00f3rg\u00e3os usam ao definir o status. Exemplo: SEM POSSIBILIDADE DE ATENDIMENTO - justificativa: Fora de \u00e1rea de atua\u00e7\u00e3o do municipio",
+    "name": "justificativa_status",
+    "type": "STRING"
+  },
+  {
+    "description": "Quantidade de reclama\u00e7\u00f5es.",
+    "name": "reclamacoes",
+    "type": "INTEGER"
+  },
+  {
+    "description": "Data e hora em que o registro foi extra\u00eddo pelo Airbyte.",
+    "name": "extracted_at",
+    "type": "TIMESTAMP"
+  },
+  {
+    "description": "Data da ultima atualiza\u00e7\u00e3o",
+    "name": "updated_at",
+    "type": "STRING"
+  },
+  {
+    "description": "Data de parti\u00e7\u00e3o dos dados. Trunc(data_inicio)",
+    "name": "data_particao",
+    "type": "DATE"
+  }
+]
