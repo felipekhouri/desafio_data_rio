@@ -29,8 +29,8 @@ class AgentState(TypedDict, total=False):
     needs_clarification: bool
     """True if the question is ambiguous and needs clarification."""
 
-    clarification_question: str
-    """Question to ask the user for clarification."""
+    clarification_question: str | None
+    """Question to ask the user for clarification (or None if not needed)."""
 
     # SQL validation
     sql_valid: bool
