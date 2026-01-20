@@ -10,6 +10,7 @@ import re
 from typing import Literal, cast
 
 from ..state import AgentState
+from ..debug import debug_log
 from ...llm import get_llm_client
 
 
@@ -59,7 +60,10 @@ def router_intent(state: AgentState) -> AgentState:
     llm = get_llm_client()
 
     try:
-        response = llm.generate(question, ROUTER_SYSTEM_PROMPT).strip()
+        raw_response = llm.generate(question, ROUTER_SYSTEM_PROMPT)
+        debug_log("Router LLM Raw Response", raw_response)
+
+        response = raw_response.strip()
         # Strip markdown code fences if present (Gemini may wrap JSON in ```json ... ```)
         response = re.sub(r"^```(?:json)?\s*", "", response, flags=re.IGNORECASE)
         response = re.sub(r"\s*```$", "", response)
@@ -81,10 +85,6 @@ def router_intent(state: AgentState) -> AgentState:
     # Initialize graph_path if not present
     graph_path = state.get("graph_path", [])
     graph_path.append("router_intent")
-
-    print(f"Intent Router: '{question[:50]}...' → {intent}")
-    if needs_clarification:
-        print(f"Needs clarification: {clarification_question}")
 
     return {
         **state,

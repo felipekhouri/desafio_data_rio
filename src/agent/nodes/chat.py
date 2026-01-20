@@ -5,6 +5,7 @@ Handles conversational messages from users.
 """
 
 from ..state import AgentState
+from ..debug import debug_log
 from ...llm import get_llm_client
 
 
@@ -40,6 +41,7 @@ def respond_chat(state: AgentState) -> AgentState:
 
     llm = get_llm_client()
     response = llm.generate(question, CHAT_SYSTEM_PROMPT)
+    debug_log("Chat LLM Response", response)
 
     # Update graph path
     graph_path = state.get("graph_path", [])
