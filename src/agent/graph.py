@@ -36,6 +36,29 @@ def route_by_intent(state: AgentState) -> str:
     return END
 
 
+def route_after_executor(state: AgentState) -> str:
+    """
+    Conditional edge: route after SQL execution.
+
+    If the query was a lookup, go back to sql_generator.
+    Otherwise, proceed to response_synthesizer.
+
+    Args:
+        state: Current agent state with 'is_lookup' field.
+
+    Returns:
+        Next node name: 'sql_generator' (for lookup) or 'response_synthesizer' (for final).
+    """
+    is_lookup = state.get("is_lookup", False)
+
+    if is_lookup:
+        debug_log("Routing after Executor", "Lookup query - returning to sql_generator")
+        return "sql_generator"
+
+    debug_log("Routing after Executor", "Final query - proceeding to response_synthesizer")
+    return "response_synthesizer"
+
+
 def build_graph() -> StateGraph:
     """
     Build the LangGraph agent graph.
@@ -73,7 +96,17 @@ def build_graph() -> StateGraph:
     # Add data path edges
     graph.add_edge("sql_generator", "sql_validator")
     graph.add_edge("sql_validator", "sql_executor")
-    graph.add_edge("sql_executor", "response_synthesizer")
+
+    # Conditional routing after executor (lookup or final)
+    graph.add_conditional_edges(
+        "sql_executor",
+        route_after_executor,
+        {
+            "sql_generator": "sql_generator",
+            "response_synthesizer": "response_synthesizer",
+        },
+    )
+
     graph.add_edge("response_synthesizer", END)
 
     return graph

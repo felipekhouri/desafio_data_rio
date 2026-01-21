@@ -43,6 +43,15 @@ class AgentState(TypedDict, total=False):
     sql: str
     """Generated SQL query (if intent is 'data')."""
 
+    is_lookup: bool
+    """True if this SQL is a lookup query (not the final query)."""
+
+    lookup_used: bool
+    """True if a lookup query has already been executed (prevents multiple lookups)."""
+
+    lookup_result: list[dict]
+    """Results from lookup query execution."""
+
     # SQL validation
     sql_valid: bool
     """True if SQL passed validation."""

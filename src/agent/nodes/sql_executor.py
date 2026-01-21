@@ -33,13 +33,14 @@ def sql_executor(state: AgentState) -> AgentState:
         }
 
     bq_client = get_bq_client()
+    is_lookup = state.get("is_lookup", False)
 
     try:
         results, metadata = bq_client.execute(sql, check_cost=True)
 
         debug_log(
             "SQL Executor Success",
-            f"Executed query\n"
+            f"Executed {'LOOKUP' if is_lookup else 'FINAL'} query\n"
             f"Rows returned: {metadata.get('row_count', 0)}\n"
             f"Bytes processed: {metadata.get('total_bytes_processed', 0):,}\n"
             f"Bytes billed: {metadata.get('total_bytes_billed', 0):,}\n"
@@ -51,13 +52,25 @@ def sql_executor(state: AgentState) -> AgentState:
         graph_path = state.get("graph_path", [])
         graph_path.append("sql_executor")
 
-        return {
-            **state,
-            "query_results": results,
-            "bytes_processed": metadata.get("total_bytes_processed", 0),
-            "execution_error": "",
-            "graph_path": graph_path,
-        }
+        # If this is a lookup, store results for next SQL generation
+        if is_lookup:
+            return {
+                **state,
+                "lookup_result": results,
+                "lookup_used": True,
+                "bytes_processed": metadata.get("total_bytes_processed", 0),
+                "execution_error": "",
+                "graph_path": graph_path,
+            }
+        else:
+            # Final query results
+            return {
+                **state,
+                "query_results": results,
+                "bytes_processed": metadata.get("total_bytes_processed", 0),
+                "execution_error": "",
+                "graph_path": graph_path,
+            }
 
     except Exception as e:
         error_msg = str(e)

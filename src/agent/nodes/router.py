@@ -158,16 +158,8 @@ def router_intent(state: AgentState) -> AgentState:
         response = result.get("response")
         resolved_question = result.get("resolved_question")
 
-        # Anti-loop protection: if we have chat history and still ambiguous, force to chat
-        if intent == "ambiguous" and len(chat_history) > 0:
-            print(
-                "WARNING: Router returned 'ambiguous' with existing chat history, forcing to chat"
-            )
-            intent = "chat"
-            response = "Desculpe, não consegui entender sua pergunta. Pode reformular de forma mais específica?"
-
     except Exception as e:
-        # Fallback: on parse error, default to chat with error message
+        # On parse error, default to chat with error message
         print(f"Router LLM parse error: {e}, defaulting to chat")
         intent = "chat"
         response = (

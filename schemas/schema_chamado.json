@@ -85,7 +85,7 @@
     "type": "STRING"
   },
   {
-    "description": "Status do chamado. Ex. Fechado com solu\u00e7\u00e3o, aberto em andamento, pendente etc.",
+    "description": "Status do chamado. Ex. Fechado com solução, Não constatado, Aberto, Fechado de Ofício, Sem possibilidade de atendimento, Em Andamento, Cancelado, Fechado com informação, Fechado com providências e Pendente.",
     "name": "status",
     "type": "STRING"
   },

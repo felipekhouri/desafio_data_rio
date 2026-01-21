@@ -35,7 +35,7 @@ Columns:
 - tipo (STRING): Type name
 - id_subtipo (STRING): Subtype ID (e.g., Reparo de lâmpada apagada)
 - subtipo (STRING): Subtype name
-- status (STRING): Status (Fechado com solução, aberto em andamento, pendente, etc.)
+- status (STRING): Status (Fechado com solução, Não constatado, Aberto, Fechado de Ofício, Sem possibilidade de atendimento, Em Andamento, Cancelado, Fechado com informação, Fechado com providências, Pendente)
 - longitude (FLOAT): Event longitude
 - latitude (FLOAT): Event latitude
 - data_particao (DATE): Partition column - ALWAYS use in WHERE clause
@@ -78,6 +78,29 @@ Generate a valid, efficient BigQuery SQL query based on the user's question.
 7. **Use proper date functions** - For relative dates, use CURRENT_DATE() and DATE_SUB/DATE_ADD
 8. **Column names in Portuguese** - The data is in Portuguese, match accordingly
 
+## LOOKUP MECHANISM (optional, use when categorical values are uncertain):
+
+If you are UNSURE about categorical values (status, tipo, subtipo, categoria, nome_unidade_organizacional), you MAY perform ONE lookup query BEFORE generating the final query.
+
+**When to use lookup:**
+- When guessing exact values for status, tipo, subtipo, categoria, etc.
+- When the user's term might not exactly match database values (e.g., "iluminação" vs "Iluminação Pública")
+
+**Lookup query rules:**
+- Must start with comment: -- LOOKUP
+- Use DISTINCT to find valid values
+- Use LIKE or LOWER() for fuzzy matching
+- MUST filter by date to keep query small
+- MUST use LIMIT (typically 10-20)
+- Example: `-- LOOKUP\nSELECT DISTINCT tipo FROM chamado WHERE LOWER(tipo) LIKE '%ilumina%' AND data_particao >= DATE_SUB(CURRENT_DATE(), INTERVAL 7 DAY) LIMIT 10`
+
+**After lookup:**
+- You will receive the lookup results
+- You MUST then generate the FINAL query using exact values from lookup
+- You MUST NOT generate another lookup
+
+**IMPORTANT:** If lookup was already performed, you will see lookup_result in context. Use those exact values in your final query.
+
 ## Date examples:
 - "última semana" → data_particao >= DATE_SUB(CURRENT_DATE(), INTERVAL 7 DAY)
 - "último mês" → data_particao >= DATE_SUB(CURRENT_DATE(), INTERVAL 1 MONTH)
@@ -108,18 +131,29 @@ def sql_generator(state: AgentState) -> AgentState:
     Uses LLM to translate the user's question into a BigQuery SQL query,
     following strict guardrails for safety and efficiency.
 
+    Can generate a lookup query first (if categorical values are uncertain),
+    then use lookup results to generate the final query.
+
     Args:
         state: Current agent state with 'resolved_question' or 'question' field.
 
     Returns:
-        Updated state with 'sql' field containing the generated query.
+        Updated state with 'sql' and 'is_lookup' fields.
     """
     # Use resolved_question from Router (always present for data queries)
     question = state.get("resolved_question", "")
+    lookup_used = state.get("lookup_used", False)
+    lookup_result = state.get("lookup_result", [])
+
+    # Build prompt with lookup context if available
+    prompt = SQL_GENERATOR_PROMPT
+    if lookup_used and lookup_result:
+        lookup_context = f"\n\n## LOOKUP RESULTS:\n\nYou previously performed a lookup query. Results:\n{lookup_result}\n\nUse these EXACT values in your final query. Do NOT perform another lookup."
+        prompt = prompt + lookup_context
 
     llm = get_llm_client()
 
-    raw_response = llm.generate(question, SQL_GENERATOR_PROMPT)
+    raw_response = llm.generate(question, prompt)
     debug_log("SQL Generator LLM Raw Response", raw_response)
 
     response = raw_response.strip()
@@ -129,6 +163,14 @@ def sql_generator(state: AgentState) -> AgentState:
     sql = re.sub(r"\s*```$", "", sql)
     sql = sql.strip()
 
+    # Detect if this is a lookup query
+    is_lookup = sql.upper().startswith("-- LOOKUP") and not lookup_used
+
+    # Remove the -- LOOKUP comment if present
+    if is_lookup:
+        sql = re.sub(r"^--\s*LOOKUP\s*\n", "", sql, flags=re.IGNORECASE)
+        debug_log("SQL Generator", "Detected LOOKUP query")
+
     # Update graph path
     graph_path = state.get("graph_path", [])
     graph_path.append("sql_generator")
@@ -136,5 +178,6 @@ def sql_generator(state: AgentState) -> AgentState:
     return {
         **state,
         "sql": sql,
+        "is_lookup": is_lookup,
         "graph_path": graph_path,
     }
