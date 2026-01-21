@@ -161,7 +161,6 @@ def test_clarification_cancellation():
         {
             "question": "quantos chamados na barra?",
             "chat_history": [],
-            "has_context": False,
         }
     )
     print("Q1: quantos chamados na barra?")

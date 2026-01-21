@@ -1,6 +1,8 @@
-✅ Graph visualization saved to graph.md
-📊 File size: 3560 bytes
- LangGraph to orchestrate a multi-step workflow:
+# Agent Graph Visualization
+
+## Architecture
+
+The Data Rio Agent uses LangGraph to orchestrate a multi-step workflow:
 
 ### Graph Flow
 
@@ -12,27 +14,20 @@ config:
 ---
 graph TD;
 	__start__([<p>__start__</p>]):::first
-	memory_resolver(memory_resolver)
 	router_intent(router_intent)
-	respond_chat(respond_chat)
-	clarify_question(clarify_question)
 	sql_generator(sql_generator)
 	sql_validator(sql_validator)
 	sql_executor(sql_executor)
 	response_synthesizer(response_synthesizer)
 	__end__([<p>__end__</p>]):::last
-	__start__ --> memory_resolver;
-	memory_resolver -.-> clarify_question;
-	memory_resolver -.-> router_intent;
-	router_intent -.-> clarify_question;
-	router_intent -.-> respond_chat;
-	router_intent -. &nbsp;data_path&nbsp; .-> sql_generator;
-	sql_executor --> response_synthesizer;
+	__start__ --> router_intent;
+	response_synthesizer --> __end__;
 	sql_generator --> sql_validator;
 	sql_validator --> sql_executor;
-	clarify_question --> __end__;
-	respond_chat --> __end__;
-	response_synthesizer --> __end__;
+	router_intent -.-> sql_generator;
+	router_intent -.-> __end__;
+	sql_executor -.-> sql_generator;
+	sql_executor -.-> response_synthesizer;
 	classDef default fill:#f2f0ff,line-height:1.2
 	classDef first fill-opacity:0
 	classDef last fill:#bfb6fc

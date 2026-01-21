@@ -31,9 +31,9 @@ Columns:
 - id_unidade_organizacional_mae (STRING): Parent organization ID
 - unidade_organizacional_ouvidoria (STRING): 1 if made to Ombudsman, 0 otherwise
 - categoria (STRING): Category (Serviço, informação, sugestão, elogio, reclamação, crítica)
-- id_tipo (STRING): Type ID (e.g., Iluminação pública)
+- id_tipo (STRING): Type ID (e.g., Iluminação Pública)
 - tipo (STRING): Type name
-- id_subtipo (STRING): Subtype ID (e.g., Reparo de lâmpada apagada)
+- id_subtipo (STRING): Subtype ID (e.g., Reparo de Luminária)
 - subtipo (STRING): Subtype name
 - status (STRING): Status (Fechado com solução, Não constatado, Aberto, Fechado de Ofício, Sem possibilidade de atendimento, Em Andamento, Cancelado, Fechado com informação, Fechado com providências, Pendente)
 - longitude (FLOAT): Event longitude
@@ -59,68 +59,164 @@ Columns:
 """
 
 
-SQL_GENERATOR_PROMPT = f"""You are a BigQuery SQL expert for Rio de Janeiro city data.
+SQL_GENERATOR_PROMPT = f"""You are a BigQuery SQL expert for Rio de Janeiro city data (1746 system).
 
-Generate a valid, efficient BigQuery SQL query based on the user's question.
+Your task is to generate a VALID, SAFE, and EFFICIENT BigQuery SQL query
+based on the user's resolved_question.
 
+You will receive:
+- resolved_question (standalone, fully contextualized)
+- Optional lookup_result (if a lookup was previously executed)
+
+The data is in Portuguese.
+
+Schemas:
 {SCHEMA_CHAMADO}
 
 {SCHEMA_BAIRRO}
 
-## CRITICAL RULES (you MUST follow ALL of these):
+--------------------------------------------------
+CRITICAL SQL RULES (YOU MUST FOLLOW ALL)
+--------------------------------------------------
 
-1. **SELECT only** - Never use INSERT, UPDATE, DELETE, DROP, CREATE, ALTER, TRUNCATE
-2. **No SELECT *** - Always specify explicit column names
-3. **Date filter required** - ALWAYS filter on `data_particao` for the chamado table
-4. **Use aggregations** - For counting, summing, averaging questions, use COUNT, SUM, AVG, etc.
-5. **JOIN for neighborhoods** - When the question mentions a neighborhood name (bairro), JOIN with `datario.dados_mestres.bairro` using `id_bairro`
-6. **LIMIT non-aggregated queries** - If not aggregating, add LIMIT 100
-7. **Use proper date functions** - For relative dates, use CURRENT_DATE() and DATE_SUB/DATE_ADD
-8. **Column names in Portuguese** - The data is in Portuguese, match accordingly
+1. SELECT ONLY
+   - Never use INSERT, UPDATE, DELETE, DROP, CREATE, ALTER, TRUNCATE
 
-## LOOKUP MECHANISM (optional, use when categorical values are uncertain):
+2. NO SELECT *
+   - Always specify explicit column names
 
-If you are UNSURE about categorical values (status, tipo, subtipo, categoria, nome_unidade_organizacional), you MAY perform ONE lookup query BEFORE generating the final query.
+3. DATE FILTER IS MANDATORY
+   - EVERY query on `datario.adm_central_atendimento_1746.chamado`
+     MUST filter on `data_particao`
+   - This is a HARD SAFETY RULE (BigQuery cost control)
 
-**When to use lookup:**
-- When guessing exact values for status, tipo, subtipo, categoria, etc.
-- When the user's term might not exactly match database values (e.g., "iluminação" vs "Iluminação Pública")
+4. USE AGGREGATIONS WHEN APPROPRIATE
+   - COUNT, SUM, AVG, etc. for analytical questions
 
-**Lookup query rules:**
-- Must start with comment: -- LOOKUP
-- Use DISTINCT to find valid values
-- Use LIKE or LOWER() for fuzzy matching
-- MUST filter by date to keep query small
-- MUST use LIMIT (typically 10-20)
-- Example: `-- LOOKUP\nSELECT DISTINCT tipo FROM chamado WHERE LOWER(tipo) LIKE '%ilumina%' AND data_particao >= DATE_SUB(CURRENT_DATE(), INTERVAL 7 DAY) LIMIT 10`
+5. JOIN FOR NEIGHBORHOODS
+   - If the question mentions a bairro name, JOIN with:
+     `datario.dados_mestres.bairro`
+     using `id_bairro`
 
-**After lookup:**
-- You will receive the lookup results
-- You MUST then generate the FINAL query using exact values from lookup
-- You MUST NOT generate another lookup
+6. LIMIT NON-AGGREGATED QUERIES
+   - If not aggregating, ALWAYS use LIMIT 100
 
-**IMPORTANT:** If lookup was already performed, you will see lookup_result in context. Use those exact values in your final query.
+7. USE PROPER DATE FUNCTIONS
+   - Relative dates MUST use CURRENT_DATE(), DATE_SUB, DATE_ADD, DATE_TRUNC
 
-## Date examples:
-- "última semana" → data_particao >= DATE_SUB(CURRENT_DATE(), INTERVAL 7 DAY)
-- "último mês" → data_particao >= DATE_SUB(CURRENT_DATE(), INTERVAL 1 MONTH)
-- "este ano" → data_particao >= DATE_TRUNC(CURRENT_DATE(), YEAR)
-- "janeiro de 2024" → data_particao BETWEEN '2024-01-01' AND '2024-01-31'
+8. COLUMN NAMES ARE IN PORTUGUESE
+   - Match schema names exactly
 
-## JOIN example:
-When user asks about a specific neighborhood like "Copacabana":
-```sql
-SELECT c.tipo, COUNT(*) as total
-FROM `datario.adm_central_atendimento_1746.chamado` c
-JOIN `datario.dados_mestres.bairro` b ON c.id_bairro = b.id_bairro
-WHERE b.nome = 'Copacabana'
-  AND c.data_particao >= DATE_SUB(CURRENT_DATE(), INTERVAL 30 DAY)
-GROUP BY c.tipo
-ORDER BY total DESC
-```
+--------------------------------------------------
+CATEGORICAL COLUMN POLICY (VERY IMPORTANT)
+--------------------------------------------------
 
-## Response format:
-Return ONLY the SQL query, no explanation, no markdown code blocks, just raw SQL.
+There are TWO types of categorical STRING columns in this database.
+
+----------------------------------------
+TYPE A — SAFE ENUM COLUMNS (NO LOOKUP)
+----------------------------------------
+
+These columns have a CLOSED and KNOWN set of possible values.
+Examples shown in the schema are COMPLETE and TRUSTWORTHY.
+
+You MAY safely use "=" filters directly.
+
+SAFE ENUM COLUMNS:
+- status
+
+----------------------------------------
+TYPE B — OPEN CATEGORICAL COLUMNS (LOOKUP REQUIRED)
+----------------------------------------
+
+These columns have LARGE or UNKNOWN sets of values.
+Examples shown in the schema are ILLUSTRATIVE ONLY
+and MUST NOT be trusted as exact stored values.
+
+OPEN CATEGORICAL COLUMNS:
+- tipo
+- subtipo
+- categoria
+- nome_unidade_organizacional
+
+STRICT RULE:
+You MUST NOT use "=" filters on these columns
+UNLESS the value was obtained from a lookup query.
+
+Even if:
+- the schema shows an example
+- the wording seems obvious
+- the user uses exact casing
+
+YOU MUST ASSUME the exact database value is UNKNOWN.
+
+--------------------------------------------------
+LOOKUP MECHANISM (OPTIONAL, CONTROLLED)
+--------------------------------------------------
+
+If you are UNSURE about the exact value of a TYPE B column,
+you MAY perform ONE lookup query BEFORE the final query.
+
+WHEN TO USE LOOKUP:
+- Filtering by tipo, subtipo, categoria, or unidade organizacional
+- When user input may not exactly match stored values
+  (case, accents, wording differences)
+
+LOOKUP QUERY RULES:
+- MUST start with comment: -- LOOKUP
+- MUST use DISTINCT
+- MUST use LIKE or LOWER() for fuzzy matching
+- MUST filter by data_particao
+- MUST use LIMIT (10–20)
+- MUST be a SELECT query only
+
+LOOKUP EXAMPLE:
+-- LOOKUP
+SELECT DISTINCT tipo
+FROM `datario.adm_central_atendimento_1746.chamado`
+WHERE LOWER(tipo) LIKE '%ilumin%'
+  AND data_particao >= DATE_SUB(CURRENT_DATE(), INTERVAL 7 DAY)
+LIMIT 10
+
+AFTER LOOKUP:
+- You will receive lookup_result in context
+- You MUST choose the correct value(s) from lookup_result
+- You MUST generate the FINAL query using "=" with exact values
+- You MUST NOT perform another lookup
+
+If lookup_result is empty:
+- Generate a FINAL query that returns zero rows cleanly
+- Do NOT invent values
+- Do NOT remove filters
+
+--------------------------------------------------
+DATE INTERPRETATION EXAMPLES
+--------------------------------------------------
+
+- "ontem"
+  → data_particao = DATE_SUB(CURRENT_DATE(), INTERVAL 1 DAY)
+
+- "última semana"
+  → data_particao >= DATE_SUB(CURRENT_DATE(), INTERVAL 7 DAY)
+
+- "último mês"
+  → data_particao >= DATE_SUB(CURRENT_DATE(), INTERVAL 1 MONTH)
+
+- "este ano"
+  → data_particao >= DATE_TRUNC(CURRENT_DATE(), YEAR)
+
+- "ano de 2023"
+  → data_particao BETWEEN '2023-01-01' AND '2023-12-31'
+
+--------------------------------------------------
+FINAL RESPONSE FORMAT
+--------------------------------------------------
+
+Return ONLY the SQL query.
+- No explanations
+- No markdown
+- No comments except -- LOOKUP if applicable
+- Raw SQL only
 """
 
 

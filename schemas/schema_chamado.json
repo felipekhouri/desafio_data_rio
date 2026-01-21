@@ -65,22 +65,22 @@
     "type": "STRING"
   },
   {
-    "description": "Identificador \u00fanico, no banco de dados, do tipo do chamado. Ex: Ilumina\u00e7\u00e3o p\u00fablica.",
+    "description": "Identificador \u00fanico, no banco de dados, do tipo do chamado. Ex: Iluminação Pública.",
     "name": "id_tipo",
     "type": "STRING"
   },
   {
-    "description": "Nome do tipo do chamado. Ex: Ilumina\u00e7\u00e3o p\u00fablica.",
+    "description": "Nome do tipo do chamado. Ex: Iluminação Pública.",
     "name": "tipo",
     "type": "STRING"
   },
   {
-    "description": "Identificador \u00fanico, no banco de dados, do subtipo do chamado. Ex: Reparo de l\u00e2mpada apagada.",
+    "description": "Identificador \u00fanico, no banco de dados, do subtipo do chamado. Ex: Reparo de lâmpada apagada.",
     "name": "id_subtipo",
     "type": "STRING"
   },
   {
-    "description": "Nome do subtipo do chamado.  Ex: Reparo de l\u00e2mpada apagada.",
+    "description": "Nome do subtipo do chamado.  Ex: Reparo de lâmpada apagada.",
     "name": "subtipo",
     "type": "STRING"
   },

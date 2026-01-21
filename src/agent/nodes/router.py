@@ -5,7 +5,7 @@ The Router is the central decision-making node. It:
 1. Classifies intent as: chat, data, or ambiguous
 2. For chat/ambiguous: Generates a direct response and returns
 3. For data: Reformulates the question into resolved_question for SQL generation
-4. Uses has_context flag to prevent infinite ambiguous loops
+4. Always trusts LLM output without post-processing or overrides
 """
 
 import json
@@ -106,7 +106,7 @@ def router_intent(state: AgentState) -> AgentState:
     1. Classifies intent (chat/data/ambiguous)
     2. For chat/ambiguous: generates direct response
     3. For data: reformulates question with context into resolved_question
-    4. Uses has_context to prevent infinite ambiguous loops
+    4. Trusts LLM output completely (no post-processing overrides)
 
     Args:
         state: Current agent state with 'question' and 'chat_history'.
