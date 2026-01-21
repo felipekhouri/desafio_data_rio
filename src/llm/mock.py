@@ -15,6 +15,7 @@ class MockLLM(LLMClient):
         Return a mock response.
 
         If system_prompt contains "JSON", return valid JSON for the router.
+        If system_prompt contains "SQL", return valid SQL for the generator.
         Otherwise, return a generic mock response.
 
         Args:
@@ -42,6 +43,13 @@ class MockLLM(LLMClient):
             if is_data:
                 return '{"intent":"data","needs_clarification":false,"clarification_question":null}'
             return '{"intent":"chat","needs_clarification":false,"clarification_question":null}'
+
+        # Check if SQL generator is asking for SQL
+        if system_prompt and "sql" in system_prompt.lower():
+            # Return valid mock SQL with data_particao filter
+            return """SELECT COUNT(id_chamado) as total_chamados
+FROM `datario.adm_central_atendimento_1746.chamado`
+WHERE data_particao >= DATE_SUB(CURRENT_DATE(), INTERVAL 7 DAY)"""
 
         # Default: simple mock response
         return f"[MockLLM] Resposta para: {prompt[:50]}..."

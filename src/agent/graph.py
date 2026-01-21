@@ -13,6 +13,7 @@ from .nodes.router import router_intent
 from .nodes.chat import respond_chat
 from .nodes.sql_generator import sql_generator
 from .nodes.sql_validator import sql_validator
+from .nodes.sql_executor import sql_executor
 
 
 def route_by_intent(state: AgentState) -> str:
@@ -40,7 +41,7 @@ def build_graph() -> StateGraph:
     Current structure:
         router_intent → [conditional]
             → respond_chat → END
-            → sql_generator → sql_validator → END (TODO: add executor)
+            → sql_generator → sql_validator → sql_executor → END (TODO: add response synthesis)
 
     Returns:
         Compiled LangGraph StateGraph.
@@ -52,6 +53,7 @@ def build_graph() -> StateGraph:
     graph.add_node("respond_chat", respond_chat)
     graph.add_node("sql_generator", sql_generator)
     graph.add_node("sql_validator", sql_validator)
+    graph.add_node("sql_executor", sql_executor)
 
     # Set entry point
     graph.set_entry_point("router_intent")
@@ -69,7 +71,8 @@ def build_graph() -> StateGraph:
     # Add terminal edges
     graph.add_edge("respond_chat", END)
     graph.add_edge("sql_generator", "sql_validator")
-    graph.add_edge("sql_validator", END)
+    graph.add_edge("sql_validator", "sql_executor")
+    graph.add_edge("sql_executor", END)
 
     return graph
 
