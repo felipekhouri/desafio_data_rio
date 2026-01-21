@@ -2,7 +2,10 @@
 Response Synthesizer Node.
 
 Converts raw BigQuery results into natural language Portuguese responses.
+
 """
+
+import re
 
 from ..state import AgentState
 from ..debug import debug_log
@@ -34,6 +37,9 @@ Database results:
 Provide a clear, natural answer in Portuguese:"""
 
 
+
+
+
 def response_synthesizer(state: AgentState) -> AgentState:
     """
     LangGraph node: Convert query results into natural language answer.
@@ -45,19 +51,22 @@ def response_synthesizer(state: AgentState) -> AgentState:
         state: Current agent state with 'question' and 'query_results' fields.
 
     Returns:
-        Updated state with 'response' field containing the final answer.
+        Updated state with 'response' field.
     """
-    question = state.get("question", "")
+    # Use resolved_question if available, otherwise original
+    question = state.get("resolved_question") or state.get("question", "")
     query_results = state.get("query_results", [])
     execution_error = state.get("execution_error", "")
+
+    # Initialize graph path
+    graph_path = state.get("graph_path", [])
+    graph_path.append("response_synthesizer")
 
     # If execution failed, return error message
     if execution_error:
         error_response = (
             f"❌ Desculpe, ocorreu um erro ao processar sua pergunta: {execution_error}"
         )
-        graph_path = state.get("graph_path", [])
-        graph_path.append("response_synthesizer")
         return {
             **state,
             "response": error_response,
@@ -67,8 +76,6 @@ def response_synthesizer(state: AgentState) -> AgentState:
     # If no results, return graceful message
     if not query_results:
         no_results_response = "Não encontrei registros que correspondam a essa busca. Tente reformular a pergunta com critérios diferentes."
-        graph_path = state.get("graph_path", [])
-        graph_path.append("response_synthesizer")
         return {
             **state,
             "response": no_results_response,
@@ -93,10 +100,6 @@ Provide a clear, natural answer in Portuguese:"""
     response = llm.generate(user_prompt, RESPONSE_SYNTHESIZER_PROMPT)
 
     debug_log("Response Synthesizer Output", response)
-
-    # Update graph path
-    graph_path = state.get("graph_path", [])
-    graph_path.append("response_synthesizer")
 
     return {
         **state,

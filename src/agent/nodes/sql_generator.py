@@ -109,12 +109,13 @@ def sql_generator(state: AgentState) -> AgentState:
     following strict guardrails for safety and efficiency.
 
     Args:
-        state: Current agent state with 'question' field.
+        state: Current agent state with 'resolved_question' or 'question' field.
 
     Returns:
         Updated state with 'sql' field containing the generated query.
     """
-    question = state.get("question", "")
+    # Use resolved_question from Router (always present for data queries)
+    question = state.get("resolved_question", "")
 
     llm = get_llm_client()
 

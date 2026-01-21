@@ -10,7 +10,6 @@ from src.agent.debug import debug_log
 
 from .state import AgentState
 from .nodes.router import router_intent
-from .nodes.chat import respond_chat
 from .nodes.sql_generator import sql_generator
 from .nodes.sql_validator import sql_validator
 from .nodes.sql_executor import sql_executor
@@ -25,24 +24,26 @@ def route_by_intent(state: AgentState) -> str:
         state: Current agent state with 'intent' field.
 
     Returns:
-        Next node name: 'respond_chat' or 'data_path'.
+        Next node name: END (for chat/ambiguous) or 'sql_generator' (for data).
     """
     intent = state.get("intent", "chat")
     debug_log("Routing by Intent", intent)
 
     if intent == "data":
-        return "data_path"
-    return "respond_chat"
+        return "sql_generator"
+
+    # For chat or ambiguous, router has already set response, so end
+    return END
 
 
 def build_graph() -> StateGraph:
     """
     Build the LangGraph agent graph.
 
-    Current structure:
+    Simplified structure:
         router_intent → [conditional]
-            → respond_chat → END
-            → sql_generator → sql_validator → sql_executor → response_synthesizer → END
+            → END (if intent is 'chat' or 'ambiguous' - response already set)
+            → sql_generator → sql_validator → sql_executor → response_synthesizer → END (if intent is 'data')
 
     Returns:
         Compiled LangGraph StateGraph.
@@ -51,27 +52,25 @@ def build_graph() -> StateGraph:
 
     # Add nodes
     graph.add_node("router_intent", router_intent)
-    graph.add_node("respond_chat", respond_chat)
     graph.add_node("sql_generator", sql_generator)
     graph.add_node("sql_validator", sql_validator)
     graph.add_node("sql_executor", sql_executor)
     graph.add_node("response_synthesizer", response_synthesizer)
 
-    # Set entry point
+    # Set entry point - router is the brain
     graph.set_entry_point("router_intent")
 
-    # Add conditional routing
+    # Router → conditional routing
     graph.add_conditional_edges(
         "router_intent",
         route_by_intent,
         {
-            "respond_chat": "respond_chat",
-            "data_path": "sql_generator",
+            "sql_generator": "sql_generator",
+            END: END,
         },
     )
 
-    # Add terminal edges
-    graph.add_edge("respond_chat", END)
+    # Add data path edges
     graph.add_edge("sql_generator", "sql_validator")
     graph.add_edge("sql_validator", "sql_executor")
     graph.add_edge("sql_executor", "response_synthesizer")

@@ -7,6 +7,16 @@ Defines the TypedDict used to pass information between LangGraph nodes.
 from typing import Literal, TypedDict
 
 
+class ChatMessage(TypedDict):
+    """A single message in chat history."""
+
+    role: Literal["user", "assistant"]
+    """Who sent the message."""
+
+    content: str
+    """Message content."""
+
+
 class AgentState(TypedDict, total=False):
     """
     State passed through the LangGraph agent.
@@ -18,19 +28,20 @@ class AgentState(TypedDict, total=False):
     question: str
     """The user's original question."""
 
+    # Memory context
+    chat_history: list[ChatMessage]
+    """Recent conversation history."""
+
+    resolved_question: str
+    """Reformulated question by Router (for data queries with context, or clarifying ambiguous questions)."""
+
     # Intent routing
-    intent: Literal["chat", "data"]
-    """Detected intent: 'chat' for conversational, 'data' for SQL queries."""
+    intent: Literal["chat", "data", "ambiguous"]
+    """Detected intent: 'chat' for conversational, 'data' for SQL queries, 'ambiguous' for insufficient context."""
 
     # SQL generation
     sql: str
     """Generated SQL query (if intent is 'data')."""
-
-    needs_clarification: bool
-    """True if the question is ambiguous and needs clarification."""
-
-    clarification_question: str | None
-    """Question to ask the user for clarification (or None if not needed)."""
 
     # SQL validation
     sql_valid: bool
