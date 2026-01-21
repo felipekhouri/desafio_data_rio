@@ -14,7 +14,7 @@ from langchain_core.messages import HumanMessage, SystemMessage
 class GeminiLLM:
     """Gemini LLM client using langchain-google-genai."""
 
-    DEFAULT_MODEL = "gemini-2.5-flash"
+    DEFAULT_MODEL = os.getenv("GEMINI_MODEL", "gemma-3-12b-it")
 
     def __init__(
         self,
@@ -26,7 +26,7 @@ class GeminiLLM:
         Initialize the Gemini LLM client.
 
         Args:
-            model: Gemini model name (default: gemini-2.5-flash).
+            model: Gemini model name (default: "gemma-3-27b").
             temperature: Sampling temperature (default: 0.0 for deterministic).
             api_key: Gemini API key. If None, reads from GEMINI_API_KEY env var.
         """
@@ -46,9 +46,18 @@ class GeminiLLM:
             google_api_key=self.api_key,
         )
 
+    def _supports_system_prompt(self) -> bool:
+        """
+        Check if the current model supports system prompts.
+
+        Gemma models don't support separate system prompts.
+        Gemini models do.
+        """
+        return not self.model_name.startswith("gemma")
+
     def generate(self, prompt: str, system_prompt: str | None = None) -> str:
         """
-        Generate a response from Gemini.
+        Generate a response from Gemini/Gemma.
 
         Args:
             prompt: The user prompt/question.
@@ -60,9 +69,21 @@ class GeminiLLM:
         messages = []
 
         if system_prompt:
-            messages.append(SystemMessage(content=system_prompt))
+            if self._supports_system_prompt():
+                # Model supports system prompts (Gemini)
+                messages.append(SystemMessage(content=system_prompt))
+                messages.append(HumanMessage(content=prompt))
+            else:
+                # Model doesn't support system prompts (Gemma)
+                # Merge system prompt into user message
+                combined_prompt = f"""{system_prompt}
 
-        messages.append(HumanMessage(content=prompt))
+---
+
+User: {prompt}"""
+                messages.append(HumanMessage(content=combined_prompt))
+        else:
+            messages.append(HumanMessage(content=prompt))
 
         response = self._client.invoke(messages)
         return str(response.content)

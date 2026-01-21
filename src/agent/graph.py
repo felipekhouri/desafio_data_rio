@@ -6,10 +6,13 @@ Defines the agent workflow as a state machine using LangGraph.
 
 from langgraph.graph import END, StateGraph
 
+from src.agent.debug import debug_log
+
 from .state import AgentState
 from .nodes.router import router_intent
 from .nodes.chat import respond_chat
 from .nodes.sql_generator import sql_generator
+from .nodes.sql_validator import sql_validator
 
 
 def route_by_intent(state: AgentState) -> str:
@@ -23,6 +26,8 @@ def route_by_intent(state: AgentState) -> str:
         Next node name: 'respond_chat' or 'data_path'.
     """
     intent = state.get("intent", "chat")
+    debug_log("Routing by Intent", intent)
+
     if intent == "data":
         return "data_path"
     return "respond_chat"
@@ -35,7 +40,7 @@ def build_graph() -> StateGraph:
     Current structure:
         router_intent → [conditional]
             → respond_chat → END
-            → sql_generator → END (TODO: add validator, executor)
+            → sql_generator → sql_validator → END (TODO: add executor)
 
     Returns:
         Compiled LangGraph StateGraph.
@@ -46,6 +51,7 @@ def build_graph() -> StateGraph:
     graph.add_node("router_intent", router_intent)
     graph.add_node("respond_chat", respond_chat)
     graph.add_node("sql_generator", sql_generator)
+    graph.add_node("sql_validator", sql_validator)
 
     # Set entry point
     graph.set_entry_point("router_intent")
@@ -62,7 +68,8 @@ def build_graph() -> StateGraph:
 
     # Add terminal edges
     graph.add_edge("respond_chat", END)
-    graph.add_edge("sql_generator", END)
+    graph.add_edge("sql_generator", "sql_validator")
+    graph.add_edge("sql_validator", END)
 
     return graph
 
