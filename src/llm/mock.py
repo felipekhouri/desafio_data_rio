@@ -51,6 +51,15 @@ class MockLLM(LLMClient):
 FROM `datario.adm_central_atendimento_1746.chamado`
 WHERE data_particao >= DATE_SUB(CURRENT_DATE(), INTERVAL 7 DAY)"""
 
+        # Check if response synthesizer is asking for natural language
+        if system_prompt and (
+            "analyst" in system_prompt.lower()
+            or "natural language" in system_prompt.lower()
+            or "portuguese" in system_prompt.lower()
+        ):
+            # Return mock Portuguese response
+            return "Foram abertos 1.250 chamados na última semana. Este número representa uma quantidade significativa de solicitações ao sistema 1746."
+
         # Default: simple mock response
         return f"[MockLLM] Resposta para: {prompt[:50]}..."
 

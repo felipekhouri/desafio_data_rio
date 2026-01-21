@@ -43,7 +43,8 @@ def sql_executor(state: AgentState) -> AgentState:
             f"Rows returned: {metadata.get('row_count', 0)}\n"
             f"Bytes processed: {metadata.get('total_bytes_processed', 0):,}\n"
             f"Bytes billed: {metadata.get('total_bytes_billed', 0):,}\n"
-            f"Cache hit: {metadata.get('cache_hit', False)}",
+            f"Cache hit: {metadata.get('cache_hit', False)}\n"
+            f"Query results: {results[:3] if results else 'No results'}",
         )
 
         # Update graph path
